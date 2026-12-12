@@ -1,7 +1,7 @@
 // Namaz rehberi: çevrimdışı çalışma ve bildirimler. Sürüm değişince eski önbellek silinir.
-const C = "namaz-v2";
+const C = "namaz-v3";
 const VERI = "namaz-veri"; // sayfanın bildirim ayarları ve "kıldım" işaretleri; sürümle silinmez
-const SHELL = ["./", "index.html", "plan.js", "vendor/adhan.umd.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const SHELL = ["./", "index.html", "plan.js", "vendor/adhan.umd.min.js", "vendor/magvar.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 importScripts("vendor/adhan.umd.min.js", "plan.js");
 
 self.addEventListener("install", e => {
