@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Namaz rehberi</title>
-<meta name="claude:search" content="Telefona uygulama gibi eklenen sesli namaz rehberi: şehrine göre günün namaz vakitlerini, kerahat zamanlarını ve kıbleyi gösterir; farzı ya da sünneti seçip başlatınca erkek veya kadın sesiyle niyetten selama kadar kısa komutlarla yönlendirir. Yeni başladım, öğreniyorum, biliyorum ya da kişiye özel kademede sesin neleri söyleyeceğini seçersin; bilmediğin duaları ses akıcı biçimde okur. Alt sekmeli mobil uygulama: Namaz, Vakitler, Ayarlar. Namaz hocası, namaz kılma asistanı, vakit hatırlatıcı.">
+<meta name="claude:search" content="Telefona uygulama gibi eklenen sesli namaz rehberi: şehrine göre günün namaz vakitlerini, kerahat zamanlarını ve kıbleyi gösterir; farzı ya da sünneti seçip başlatınca erkek veya kadın sesiyle niyetten selama kadar kısa komutlarla yönlendirir. Yeni başladım, öğreniyorum, biliyorum ya da kişiye özel kademede sesin neleri söyleyeceğini seçersin; bilmediğin duaları ses akıcı biçimde okur. Bulunduğun konuma göre vakit girince bildirim gönderir, farzı kılana kadar 15 dakikada bir hatırlatır. Alt sekmeli mobil uygulama: Namaz, Vakitler, Ayarlar. Namaz hocası, vakit hatırlatıcı.">
 <meta name="theme-color" content="#7a1730">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,6 +49,9 @@ button{cursor:pointer;touch-action:manipulation}
 .sub{font-size:17px;opacity:.95;margin-top:6px}
 .kerahat{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:14px;background:#fff;color:var(--bord2);padding:8px 14px;border-radius:16px;font-weight:600;font-size:14px}
 .kerahat[hidden]{display:none}
+.kil{display:flex;align-items:center;width:fit-content;margin-top:12px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#fff;color:var(--bord2);font-weight:700;font-size:15px}
+.kil[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
+.kil[hidden]{display:none}
 .kerahat b{color:var(--warn)}
 .bar{position:relative;height:40px;border-radius:12px;overflow:hidden;display:flex;background:#1c2340}
 .bar.sm{height:12px;border-radius:6px;margin-top:20px}
@@ -194,6 +197,7 @@ h2{font-size:21px;font-weight:800;margin:26px 0 12px}
    <h1 id="vakitAd">Vakitler hesaplanıyor</h1>
    <div class="sub" id="vakitAlt">&nbsp;</div>
    <div class="kerahat" id="kerahat" hidden></div>
+   <button class="kil" id="kildimBtn" hidden></button>
    <div class="bar sm" id="bar1" aria-hidden="true"></div>
    <div class="barlab"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
   </header>
@@ -255,12 +259,15 @@ h2{font-size:21px;font-weight:800;margin:26px 0 12px}
     <p class="lbl" style="margin-top:16px">Tempo</p>
     <div class="seg" data-k="tempo"><button data-v="1.35">Yavaş</button><button data-v="1">Normal</button><button data-v="0.8">Hızlı</button></div>
    </div>
-   <h3 class="gh">Hatırlatma</h3>
+   <h3 class="gh">Bildirimler</h3>
    <div class="card grp">
-    <p class="lbl">Farzı kılmadıysan hatırlat</p>
-    <div class="seg" data-k="hat"><button data-v="0">Kapalı</button><button data-v="30">30 dakikada</button><button data-v="60">Saatte</button></div>
-    <p class="hint">Vakit girince, vaktin çıkmasına 30 dakika kala ve kerahat yaklaşınca uyarır. O vaktin farzını kıldıysan susar. Uygulama açıkken çalışır.</p>
-    <button class="btn" id="bildirim">Bildirimlere izin ver</button> <span class="hint" id="bildDurum"></span>
+    <p class="hint" id="bildDurum" style="margin-top:0"></p>
+    <button class="btn p" id="bildirim" hidden>Bildirimleri aç</button>
+    <div id="bildList" style="margin-top:8px"></div>
+    <p class="lbl" style="margin-top:16px">Farzı kılana kadar hatırlat</p>
+    <div class="seg" data-k="hat"><button data-v="0">Kapalı</button><button data-v="15">15 dk</button><button data-v="30">30 dk</button><button data-v="60">Saatte</button></div>
+    <p class="hint">Rehberle kıldığında kendiliğinden işaretlenir. Rehbersiz kıldıysan ana sayfadaki “farzını kıldım” düğmesine dokun; o vaktin hatırlatmaları durur.</p>
+    <button class="btn" id="testBild" hidden>Deneme bildirimi</button> <span class="hint" id="testDurum"></span>
    </div>
    <h3 class="gh">Ana ekrana ekle</h3>
    <div class="card grp">
@@ -316,6 +323,7 @@ h2{font-size:21px;font-weight:800;margin:26px 0 12px}
 </div>
 
 <script src="vendor/adhan.umd.min.js"></script>
+<script src="plan.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -405,14 +413,16 @@ function kur(n){
 }
 
 /* ---------- ayarlar ---------- */
-const A=Object.assign({sehir:"İstanbul",ses:"m",kademe:"k",dua:"1",tempo:"1",hat:"60",oku:[],ozel:PRE.k.slice()},store.get("nr-ayar",{}));
+const A=Object.assign({sehir:"İstanbul",ses:"m",kademe:"k",dua:"1",tempo:"1",hat:"15",bVakit:"1",bAz:"1",bKer:"1",sessiz:"1",oku:[],ozel:PRE.k.slice()},store.get("nr-ayar",{}));
+if(!A.b2){A.hat="15";A.b2=1}
 if(!Array.isArray(A.ozel))A.ozel=PRE.k.slice();
-const saveA=()=>store.set("nr-ayar",A);
+const saveA=()=>{store.set("nr-ayar",A);planYenile()};
 const acik=()=>A.kademe==="o"?A.ozel:(PRE[A.kademe]||PRE.k);
 const soyler=g=>g==="hep"||acik().includes(g);
 const TF={d:1.15,k:1,b:.85,o:1};
 const KAD={d:"Yeni başladım",k:"Öğreniyorum",b:"Biliyorum",o:"Kişiye özel"};
 const HINT={d:"Her hareketi, ne okunacağını ve tesbihleri söyler.",k:"Hareketleri söylemez; ne okunacağını, rekâtı ve oturuşları söyler.",b:"Sadece rekâtı, oturuşları ve selamı söyler.",o:"Bilmediklerini aç; ses sadece onları söyler."};
+const BS=[["bVakit","Vakit girince haber ver","Bulunduğun yerin vaktine göre"],["bAz","Vaktin çıkmasına 30 dakika kala","Kılmadıysan bir kez daha uyarır"],["bKer","Kerahat vakitleri","Namaz kılınmayan vakit başlayınca"],["sessiz","Gece sessiz","23.00'ten sonra yatsı hatırlatması yapmaz"]];
 const DHINT={"1":"Okuyacağın dua ekranda yazar; takılırsan bakarsın.","0":"Ekranda sadece komut ve duanın adı yazar."};
 function paintAyar(){
  document.querySelectorAll(".seg[data-k]").forEach(g=>{const k=g.dataset.k;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(A[k]))))});
@@ -420,6 +430,7 @@ function paintAyar(){
  $("duaHint").textContent=DHINT[A.dua];
  const on=acik();
  $("ozelList").innerHTML=GR.map(g=>`<button class="sw" role="switch" data-g="${g.id}" aria-checked="${on.includes(g.id)}"><div class="tx"><b>${g.ad}</b><span>${g.o}</span></div><i></i></button>`).join("");
+ $("bildList").innerHTML=BS.map(b=>`<button class="sw" role="switch" data-b="${b[0]}" aria-checked="${A[b[0]]==="1"}"><div class="tx"><b>${b[1]}</b><span>${b[2]}</span></div><i></i></button>`).join("");
  $("okuSec").innerHTML=OKU.map(o=>`<button data-o="${o.id}" aria-pressed="${(A.oku||[]).includes(o.id)}">${o.ad}</button>`).join("");
  $("rhAd").textContent="Rehber: "+KAD[A.kademe]+" · "+(A.ses==="m"?"erkek":"kadın")+" sesi";
  const ok=OKU.filter(o=>(A.oku||[]).includes(o.id)).map(o=>o.ad);
@@ -427,6 +438,7 @@ function paintAyar(){
  ozet();
 }
 $("ozelList").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const s=new Set(acik()),g=b.dataset.g;s.has(g)?s.delete(g):s.add(g);A.ozel=GR.map(x=>x.id).filter(x=>s.has(x));A.kademe="o";saveA();paintAyar()});
+$("bildList").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;A[b.dataset.b]=A[b.dataset.b]==="1"?"0":"1";saveA();paintAyar()});
 $("okuSec").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const o=b.dataset.o,a=(A.oku||[]).filter(x=>x!==o);if(a.length===(A.oku||[]).length)a.push(o);A.oku=a;saveA();paintAyar()});
 document.querySelectorAll(".seg[data-k]").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;A[g.dataset.k]=b.dataset.v;saveA();paintAyar();if(g.dataset.k==="ses")isit()}));
 $("rh").addEventListener("click",()=>{location.hash="ayarlar"});
@@ -444,13 +456,30 @@ addEventListener("hashchange",()=>{rota();scrollTo(0,0)});
 
 /* ---------- vakit hesabı ---------- */
 const sel=$("sehir");
-sel.innerHTML=SEHIR.map(s=>`<option>${s[0]}</option>`).join("");
-if(!SEHIR.some(s=>s[0]===A.sehir))A.sehir="İstanbul";
-sel.value=A.sehir;
-sel.addEventListener("change",()=>{A.sehir=sel.value;saveA();son={};hesap();ciz.v=0;ciz()});
+function secenek(){
+ sel.innerHTML=`<option value="__konum">${A.konum?"Konumum ("+A.konum.ad+")":"Konumumu kullan"}</option>`+SEHIR.map(s=>`<option>${s[0]}</option>`).join("");
+ sel.value=A.sehir;
+}
+if(!(A.sehir==="__konum"&&A.konum)&&!SEHIR.some(s=>s[0]===A.sehir))A.sehir="İstanbul";
+secenek();
+const yerAd=()=>A.sehir==="__konum"?"Konumum ("+A.konum.ad+")":A.sehir;
+function yakin(lat,lng){let b=null,m=1e9;for(const s of SEHIR){const d=(s[1]-lat)**2+((s[2]-lng)*Math.cos(lat*Math.PI/180))**2;if(d<m){m=d;b=s[0]}}return m<1?b+" yakını":"bulunduğun yer"}
+function yerDegisti(){hesap();ciz.v=0;ciz();planYenile();kilBtn()}
+function konumAl(soru){
+ const geri=()=>{if(soru)uyar("Konum alınamadı","İzin verirsen bulunduğun yerin vakitleri gelir; şimdilik şehir seçebilirsin.");secenek()};
+ if(!navigator.geolocation){geri();return}
+ navigator.geolocation.getCurrentPosition(p=>{
+  const lat=+p.coords.latitude.toFixed(2),lng=+p.coords.longitude.toFixed(2);
+  const ayni=A.konum&&A.konum.lat===lat&&A.konum.lng===lng&&A.sehir==="__konum";
+  A.konum={lat,lng,ad:yakin(lat,lng)};A.sehir="__konum";saveA();secenek();if(!ayni)yerDegisti();
+ },geri,{timeout:15000,maximumAge:3*3600e3});
+}
+sel.addEventListener("change",()=>{if(sel.value==="__konum"){konumAl(true);return}A.sehir=sel.value;saveA();secenek();yerDegisti()});
+// Konum izni önceden verildiyse açılışta sessizce tazele (yolculukta vakitler yerine göre değişsin)
+if(A.sehir==="__konum")try{navigator.permissions.query({name:"geolocation"}).then(r=>{if(r.state==="granted")konumAl(false)}).catch(()=>{})}catch(e){}
 const M=60000;
-let T={},son={};
-const koord=()=>{const c=SEHIR.find(s=>s[0]===A.sehir);return new adhan.Coordinates(c[1],c[2])};
+let T={};
+const koord=()=>{if(A.sehir==="__konum"&&A.konum)return new adhan.Coordinates(A.konum.lat,A.konum.lng);const c=SEHIR.find(s=>s[0]===A.sehir);return new adhan.Coordinates(c[1],c[2])};
 function gun(d){const t=new adhan.PrayerTimes(koord(),d,adhan.CalculationMethod.Turkey());return{imsak:t.fajr,gunes:t.sunrise,ogle:t.dhuhr,ikindi:t.asr,aksam:t.maghrib,yatsi:t.isha}}
 function hesap(){const n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);const z=new Date(n);z.setDate(n.getDate()+1);T={dun:gun(y),bu:gun(n),yarin:gun(z)}}
 function durum(now){
@@ -484,7 +513,7 @@ function ciz(){
  const now=new Date(),st=durum(now),t=T.bu;
  const hic=now.toLocaleDateString("tr-TR-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}).replace(/\s*AH$/,"");
  const tarih=now.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"})+" · "+hic;
- $("tarih").textContent=tarih;$("tarih2").textContent=tarih;$("vSehir").textContent=A.sehir;
+ $("tarih").textContent=tarih;$("tarih2").textContent=tarih;$("vSehir").textContent=yerAd();
  if(st.v){$("vakitAd").textContent=VAD[st.v]+" vakti";$("vakitAlt").textContent=`Çıkmasına ${sure(st.bit-now)} · ${hm(st.bas)}–${hm(st.bit)}`}
  else{$("vakitAd").textContent="Kuşluk";$("vakitAlt").textContent=`Farz vakti yok · öğleye ${sure(t.ogle-now)}`}
  const kz=$("kerahat");
@@ -505,7 +534,7 @@ function ciz(){
 
 /* ---------- seçim ---------- */
 const kilinan=()=>store.get("nr-k-"+gunKey(new Date()),[]);
-const isaretle=(id,on)=>{const k="nr-k-"+gunKey(new Date());let a=store.get(k,[]);a=a.filter(x=>x!==id);if(on)a.push(id);store.set(k,a)};
+const isaretle=(id,on)=>{const g=gunKey(new Date()),k="nr-k-"+g;let a=store.get(k,[]);a=a.filter(x=>x!==id);if(on)a.push(id);store.set(k,a);if(id.endsWith("_farz"))kildimBildir(g+"|"+id.slice(0,-5),on)};
 function sekme(){
  const st=durum(new Date()),t=T.bu,zam={sabah:t.imsak,ogle:t.ogle,ikindi:t.ikindi,aksam:t.aksam,yatsi:t.yatsi};
  $("tabs").innerHTML=VAKIT.map(v=>`<button data-v="${v.id}" aria-pressed="${v.id===secV}" class="${v.id===st.v?"now":""}">${v.ad}<small>${hm(zam[v.id])}</small></button>`).join("");
@@ -527,7 +556,7 @@ function bugun(){
  const kl=kilinan(),F=[["sabah_farz","Sabah"],["ogle_farz","Öğle"],["ikindi_farz","İkindi"],["aksam_farz","Akşam"],["yatsi_farz","Yatsı"]];
  $("bugun").innerHTML=F.map(f=>`<button class="${kl.includes(f[0])?"ok":""}" data-id="${f[0]}" aria-pressed="${kl.includes(f[0])}"><b>${kl.includes(f[0])?"✓":"–"}</b>${f[1]}</button>`).join("");
 }
-$("bugun").addEventListener("click",e=>{const d=e.target.closest("[data-id]");if(!d)return;const on=!kilinan().includes(d.dataset.id);isaretle(d.dataset.id,on);bugun();sekme()});
+$("bugun").addEventListener("click",e=>{const d=e.target.closest("[data-id]");if(!d)return;const on=!kilinan().includes(d.dataset.id);isaretle(d.dataset.id,on);bugun();sekme();kilBtn()});
 
 /* ---------- ses ---------- */
 let ctx=null,kaynak=null;const tampon=new Map();
@@ -629,33 +658,100 @@ $("dur").addEventListener("click",()=>{
 document.addEventListener("keydown",e=>{if($("pray").hidden)return;if(e.key==="Escape")kapat();if(e.key==="ArrowRight")git(1);if(e.key==="ArrowLeft")git(-1);if(e.key===" "){e.preventDefault();$("dur").click()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("pray").hidden&&!R.bitti){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>R.kilit=l).catch(()=>{})}catch(e){}}});
 
-/* ---------- uyarılar ---------- */
-let tt=null,reg=null;
-function uyar(metin,klip){
- const t=$("toast");t.textContent=metin;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,12000);
+/* ---------- bildirimler ---------- */
+// Bildirim sunucusu (Supabase Edge Function). Boşsa bildirimler sadece uygulama açıkken gelir.
+const SUNUCU="";
+let tt=null,reg=null,abone=null,PLAN=[],sonK=Date.now();
+const pushVar=()=>!!(SUNUCU&&abone&&window.Notification&&Notification.permission==="granted");
+function uyar(baslik,govde,klip,etiket){
+ const t=$("toast");t.textContent=baslik+(govde?(/[.?!]$/.test(baslik)?" ":". ")+govde:"");t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,12000);
  if(ctx&&ctx.state!=="closed"&&$("pray").hidden&&klip){yukle(yol(klip)).then(b=>{if(!b)return;const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start()})}
- try{if(document.hidden&&reg&&window.Notification&&Notification.permission==="granted")reg.showNotification("Namaz rehberi",{body:metin,icon:"icons/icon-192.png",tag:"namaz"})}catch(e){}
+ // Sunucu bildirimi varsa telefon zaten gösterir; yoksa uygulama arka plandayken buradan göster
+ try{if(document.hidden&&!pushVar()&&reg&&window.Notification&&Notification.permission==="granted")reg.showNotification(baslik,{body:govde||"",icon:"icons/icon-192.png",tag:etiket||"namaz"})}catch(e){}
 }
 $("dene").addEventListener("click",()=>{if(!sesAc()){$("sesDurum").textContent="Bu tarayıcı sesi desteklemiyor.";return}yukle(yol("k_tekbir")).then(b=>{if(!b){$("sesDurum").textContent="Ses dosyası yüklenemedi.";return}const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start();$("sesDurum").textContent="Uyarılar da bu sesle gelecek."})});
-function bildDurum(){const d=$("bildDurum");if(!window.Notification||!reg){$("bildirim").hidden=true;d.textContent="Bildirimler, uygulama ana ekrana eklenince açılabilir.";return}$("bildirim").hidden=Notification.permission!=="default";d.textContent=Notification.permission==="granted"?"Bildirimler açık.":Notification.permission==="denied"?"Bildirimlere izin verilmedi; telefon ayarlarından açabilirsin.":""}
-$("bildirim").addEventListener("click",()=>{sesAc();try{Notification.requestPermission().then(bildDurum)}catch(e){bildDurum()}});
-function denetle(){
- const now=new Date();
- if(now>=T.yarin.imsak||now.getDate()!==T.gunNo){hesap();T.gunNo=now.getDate()}
- const st=durum(now),kl=kilinan(),farz=st.v?VAKIT.find(v=>v.id===st.v).n.find(n=>n.t==="farz").id:null;
- const anah=st.v+"|"+(+st.bas);
- if(son.v!==undefined&&st.v&&son.v!==st.v)uyar(VAD[st.v]+" namazı vakti girdi.","v_"+st.v);
- if(son.ker!==undefined&&st.ker&&son.ker!==st.ker)uyar("Kerahat vakti: "+KER[st.ker]+".","v_kerahat_"+st.ker);
- if(st.kerSonraki){const f=st.kerSonraki.at-now;const kk="ky|"+(+st.kerSonraki.at);if(f>0&&f<=10*M&&!son[kk]){son[kk]=1;uyar("Birazdan kerahat vakti giriyor ("+hm(st.kerSonraki.at)+").","v_kerahat_yakin")}}
- if(st.v&&farz&&!kl.includes(farz)){
-  const kalan=st.sonGecerli-now;
-  if(kalan>0&&kalan<=30*M&&!son["az|"+anah]){son["az|"+anah]=1;uyar(VAD[st.v]+" vaktinin çıkmasına "+sure(kalan)+" kaldı.","v_az_kaldi")}
-  const ar=+A.hat*M;
-  if(ar&&now-st.bas>=10*M&&kalan>30*M&&(!son.hat||now-son.hat>=ar)){if(son.hat)uyar(VAD[st.v]+" farzını henüz kılmadın.","v_hatirlat");son.hat=+now}
- }
- son.v=st.v;son.ker=st.ker;
- ciz();
+const KLIP=x=>{const v=x.e.split("|")[1];return x.t==="vakit"?"v_"+v:x.t==="hatirlat"?"v_hatirlat":x.t==="az"?"v_az_kaldi":"v_kerahat_"+v};
+function kilEt(){const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("nr-k-"))store.get(k,[]).forEach(id=>{if(id.endsWith("_farz"))o.push(k.slice(5)+"|"+id.slice(0,-5))})}}catch(e){}return o}
+const planAyar=()=>{const c=koord();return{lat:c.latitude,lng:c.longitude,gun:14,hat:+A.hat,bVakit:A.bVakit==="1",bAz:A.bAz==="1",bKer:A.bKer==="1",sessiz:A.sessiz==="1",sunucu:SUNUCU}};
+function planYenile(){PLAN=planUret(Object.assign(planAyar(),{kil:kilEt()}));clearTimeout(planYenile.z);planYenile.z=setTimeout(()=>pushGonder(false),1500)}
+async function veriYaz(k,v){try{const c=await caches.open("namaz-veri");await c.put(k,new Response(JSON.stringify(v)))}catch(e){}}
+async function pushGonder(zorla){
+ if(!SUNUCU||!reg||!reg.pushManager)return;
+ try{
+  abone=await reg.pushManager.getSubscription();
+  const ay=planAyar();await veriYaz("ayar.json",ay);
+  if(abone){
+   const imza=JSON.stringify(ay)+abone.endpoint+kilEt().join();
+   if(zorla||imza!==store.get("nr-push-imza","")||Date.now()-store.get("nr-push-t",0)>6*3600e3){
+    const plan=PLAN.map(x=>({at:new Date(x.at).toISOString(),t:x.t,e:x.e,b:x.b,g:x.g}));
+    const j=await fetch(SUNUCU,{method:"POST",body:JSON.stringify({islem:"kaydet",abone:abone.toJSON(),plan})}).then(r=>r.json());
+    if(j.ok){store.set("nr-push-imza",imza);store.set("nr-push-t",Date.now());await veriYaz("son.json",{t:Date.now()})}
+   }
+  }
+ }catch(e){}
+ bildDurum();
 }
+async function kildimBildir(et,on){
+ if(pushVar())try{await fetch(SUNUCU,{method:"POST",body:JSON.stringify({islem:"kildim",endpoint:abone.endpoint,etiket:et,on})})}catch(e){}
+ planYenile();
+}
+// Bildirimdeki "Kıldım"a dokunulduysa (Android) işareti al
+async function swIsaret(){
+ try{
+  const c=await caches.open("namaz-veri"),r=await c.match("kildim.json");if(!r)return;
+  const l=await r.json();await c.delete("kildim.json");
+  l.forEach(et=>{const[g,v]=et.split("|"),k="nr-k-"+g,a=store.get(k,[]);if(!a.includes(v+"_farz")){a.push(v+"_farz");store.set(k,a)}});
+  if(l.length){bugun();sekme();kilBtn();planYenile()}
+ }catch(e){}
+}
+const b64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");const r=atob(s+"=".repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function bildAc(){
+ sesAc();
+ try{if(await Notification.requestPermission()!=="granted"){bildDurum();return}}catch(e){bildDurum();return}
+ if(SUNUCU&&reg&&reg.pushManager){
+  try{
+   const{pub}=await fetch(SUNUCU,{method:"POST",body:'{"islem":"anahtar"}'}).then(r=>r.json());
+   abone=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(pub)});
+   await pushGonder(true);
+  }catch(e){bildDurum();$("bildDurum").textContent="Bildirim sunucusuna bağlanılamadı; internet varken tekrar dene.";return}
+ }
+ bildDurum();
+}
+function bildDurum(){
+ const d=$("bildDurum"),ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+ $("bildirim").hidden=true;$("testBild").hidden=true;
+ if(cerceve){d.textContent="Bu önizlemede bildirim gelmez. Uygulamayı kendi adresinden açıp ana ekrana ekleyince gelir.";return}
+ if(!window.Notification||!reg){d.textContent=ios&&!tamEkran?"iPhone'da bildirim için önce uygulamayı ana ekrana ekle (aşağıda), sonra oradan açıp bildirimleri aç.":"Bu tarayıcı bildirim desteklemiyor.";return}
+ const p=Notification.permission;
+ if(p==="denied"){d.textContent="Bildirim izni kapalı. Telefonunun ayarlarından bu uygulamaya bildirim izni ver.";return}
+ if(p==="default"||(SUNUCU&&!abone&&reg.pushManager)){$("bildirim").hidden=false;d.textContent="Vakit girince ve farzı kılana kadar telefonuna bildirim gelsin.";return}
+ $("testBild").hidden=false;
+ d.textContent=pushVar()?"Bildirimler açık. Uygulama kapalıyken de gelir.":"Bildirimler açık. Şimdilik uygulama açıkken gelir.";
+}
+$("bildirim").addEventListener("click",bildAc);
+$("testBild").addEventListener("click",async()=>{
+ const d=$("testDurum");
+ try{
+  if(pushVar()){const r=await fetch(SUNUCU,{method:"POST",body:JSON.stringify({islem:"test",endpoint:abone.endpoint})});d.textContent=r.ok?"Gönderildi, birkaç saniyede gelir.":"Gönderilemedi."}
+  else{await reg.showNotification("Namaz rehberi",{body:"Bildirimler çalışıyor.",icon:"icons/icon-192.png",tag:"test"});d.textContent=""}
+ }catch(e){d.textContent="Gönderilemedi."}
+});
+function kilBtn(){
+ const st=durum(new Date()),b=$("kildimBtn");
+ if(!st.v){b.hidden=true;return}
+ const on=kilinan().includes(st.v+"_farz");
+ b.hidden=false;b.setAttribute("aria-pressed",String(on));b.textContent=on?"✓ "+VAD[st.v]+" farzı kılındı":VAD[st.v]+" farzını kıldım";
+}
+$("kildimBtn").addEventListener("click",()=>{const st=durum(new Date());if(!st.v)return;const id=st.v+"_farz";isaretle(id,!kilinan().includes(id));bugun();sekme();kilBtn()});
+function denetle(){
+ const now=Date.now();
+ if(now>=+T.yarin.imsak||new Date().getDate()!==T.gunNo){hesap();T.gunNo=new Date().getDate();planYenile()}
+ const kl=kilEt();
+ PLAN.filter(x=>x.at>sonK&&x.at<=now&&now-x.at<3*M).forEach(x=>{if((x.t==="hatirlat"||x.t==="az")&&kl.includes(x.e))return;uyar(x.b,x.g,KLIP(x),x.e)});
+ sonK=now;
+ ciz();kilBtn();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){swIsaret();denetle()}});
 
 /* ---------- uygulama olarak kurulum ve çevrimdışı ---------- */
 let cerceve=true;try{cerceve=window.self!==window.top}catch(e){}
@@ -668,7 +764,7 @@ else if(cerceve)$("kurBilgi").textContent="Bu önizlemeden ana ekrana eklenemez.
 function kullanilan(){
  const s=new Set();VAKIT.forEach(v=>v.n.forEach(n=>kur(n).forEach(x=>{s.add(x.c);if(x.rc)s.add(x.rc)})));
  Object.values(DC).forEach(x=>s.add(x[0]));Object.values(DUA).forEach(d=>(d.y||[]).forEach(y=>s.add(y)));
- ["sabah","ogle","ikindi","aksam","yatsi","az_kaldi","hatirlat","kerahat_dogus","kerahat_istiva","kerahat_ikindi","kerahat_yakin"].forEach(x=>s.add("v_"+x));
+ ["sabah","ogle","ikindi","aksam","yatsi","az_kaldi","hatirlat","kerahat_dogus","kerahat_istiva","kerahat_ikindi"].forEach(x=>s.add("v_"+x));
  return[...s];
 }
 function isit(){
@@ -676,13 +772,13 @@ function isit(){
  const ks=kullanilan();let i=0;const f=()=>{if(i<ks.length)fetch(yol(ks[i++])).catch(()=>{}).finally(f)};f();f();f();
 }
 if(!cerceve&&"serviceWorker" in navigator){
- navigator.serviceWorker.register("sw.js").then(r=>{reg=r;bildDurum();return navigator.serviceWorker.ready}).then(()=>{if(navigator.serviceWorker.controller)isit();else navigator.serviceWorker.addEventListener("controllerchange",isit,{once:true})}).catch(()=>bildDurum());
+ navigator.serviceWorker.register("sw.js").then(r=>{reg=r;bildDurum();return navigator.serviceWorker.ready}).then(()=>{if(navigator.serviceWorker.controller)isit();else navigator.serviceWorker.addEventListener("controllerchange",isit,{once:true});pushGonder(false);swIsaret()}).catch(()=>bildDurum());
 }else bildDurum();
 
 /* ---------- metinler (ekranda gösterilen yönlendirme) ---------- */
 const METIN={"m":{"k_tekbir":"Tekbir al ve ellerini bağla.","k_ruku":"Rükûya eğil.","k_kavme":"Doğrul.","k_secde1":"Secdeye var.","k_celse":"Otur.","k_secde2":"İkinci secde.","k_kalk":"Ayağa kalk.","k_son_oturus":"Son oturuş.","k_selam":"Selam ver.","k_kunut":"Tekbir al. Kunut duaları.","r_2":"İkinci rekât.","r_3":"Üçüncü rekât.","r_4":"Dördüncü rekât.","n_sabah_sunnet":"Niyet et. Allah rızası için bugünkü sabah namazının sünnetini kılmaya.","n_sabah_farz":"Niyet et. Allah rızası için bugünkü sabah namazının farzını kılmaya.","n_ogle_ilk":"Niyet et. Allah rızası için bugünkü öğle namazının ilk sünnetini kılmaya.","n_ogle_farz":"Niyet et. Allah rızası için bugünkü öğle namazının farzını kılmaya.","n_ogle_son":"Niyet et. Allah rızası için bugünkü öğle namazının son sünnetini kılmaya.","n_ikindi_sunnet":"Niyet et. Allah rızası için bugünkü ikindi namazının sünnetini kılmaya.","n_ikindi_farz":"Niyet et. Allah rızası için bugünkü ikindi namazının farzını kılmaya.","n_aksam_farz":"Niyet et. Allah rızası için bugünkü akşam namazının farzını kılmaya.","n_aksam_sunnet":"Niyet et. Allah rızası için bugünkü akşam namazının sünnetini kılmaya.","n_yatsi_ilk":"Niyet et. Allah rızası için bugünkü yatsı namazının ilk sünnetini kılmaya.","n_yatsi_farz":"Niyet et. Allah rızası için bugünkü yatsı namazının farzını kılmaya.","n_yatsi_son":"Niyet et. Allah rızası için bugünkü yatsı namazının son sünnetini kılmaya.","n_vitir":"Niyet et. Allah rızası için vitir namazını kılmaya.","v_sabah":"Sabah namazı vakti girdi.","v_ogle":"Öğle namazı vakti girdi.","v_ikindi":"İkindi namazı vakti girdi.","v_aksam":"Akşam namazı vakti girdi.","v_yatsi":"Yatsı namazı vakti girdi.","v_az_kaldi":"Vaktin çıkmasına az kaldı. Henüz kılmadıysan şimdi kılabilirsin.","v_hatirlat":"Hatırlatma: bu vaktin farzını henüz kılmadın.","v_kerahat_yakin":"Birazdan kerahat vakti giriyor.","v_kerahat_dogus":"Güneş doğdu, kerahat vakti başladı. Güneş yükselene kadar namaz kılınmaz.","v_kerahat_istiva":"Güneş tepe noktasında, kerahat vakti. Öğle vakti girene kadar namaz kılınmaz.","v_kerahat_ikindi":"Güneş sararmaya başladı, kerahat vakti girdi. Bugünün ikindisini kılmadıysan hemen kıl; başka namaz kılınmaz.","v_bitis":"Allah kabul etsin.","o_subhaneke":"Sübhâneke oku.","o_euzu":"Eûzü besmele çek.","o_fatiha":"Fâtiha oku.","o_bfatiha":"Besmele çek, Fâtiha oku.","o_sadece_fatiha":"Sadece Fâtiha oku, sure yok.","o_kevser":"Kevser suresini oku.","o_ihlas":"İhlâs suresini oku.","o_felak":"Felak suresini oku.","o_nas":"Nâs suresini oku.","o_ruku_t":"Üç kere Sübhâne rabbiye'l-azîm de.","o_kavme_t":"Semiallâhü limen hamideh de, doğrulunca Rabbenâ leke'l-hamd.","o_secde_t":"Üç kere Sübhâne rabbiye'l-a'lâ de.","o_ilk":"İlk oturuş.","o_ettehiyyatu":"Ettehiyyâtü oku.","o_salli":"Allâhümme salli oku.","o_barik":"Allâhümme bârik oku.","o_rabbena":"Rabbenâ dualarını oku.","o_kunut1":"Birinci Kunut duasını oku.","o_kunut2":"İkinci Kunut duasını oku.","y_sb1":"Sübhânekellâhümme ve bihamdik.","y_sb2":"Ve tebârakesmük, ve teâlâ ceddük.","y_sb3":"Ve lâ ilâhe ğayrük.","y_eu1":"Eûzü billâhi mineş-şeytânirracîm.","y_eu2":"Bismillâhirrahmânirrahîm.","y_rt":"Sübhâne rabbiye'l-azîm.","y_kv1":"Semiallâhü limen hamideh.","y_kv2":"Rabbenâ leke'l-hamd.","y_st":"Sübhâne rabbiye'l-a'lâ.","y_et1":"Ettehiyyâtü lillâhi vessalevâtü vettayyibât.","y_et2":"Esselâmü aleyke eyyühen-nebiyyü ve rahmetullâhi ve berakâtüh.","y_et3":"Esselâmü aleynâ ve alâ ibâdillâhis-sâlihîn.","y_et4":"Eşhedü en lâ ilâhe illallâh.","y_et5":"Ve eşhedü enne Muhammeden abdühû ve rasûlüh.","y_sl":"Esselâmü aleyküm ve rahmetullâh.","y_sa1":"Allâhümme salli alâ Muhammedin ve alâ âli Muhammed.","y_sa2":"Kemâ salleyte alâ İbrâhîme ve alâ âli İbrâhîm.","y_hm":"İnneke hamîdün mecîd.","y_ba1":"Allâhümme bârik alâ Muhammedin ve alâ âli Muhammed.","y_ba2":"Kemâ bârekte alâ İbrâhîme ve alâ âli İbrâhîm.","y_rb1":"Rabbenâ âtinâ fid-dünyâ haseneten ve fil-âhirati haseneten ve kınâ azâben-nâr.","y_rb2":"Rabbenağfirlî ve li-vâlideyye ve lil-mü'minîne yevme yekûmü'l-hisâb.","y_k11":"Allâhümme innâ neste'înüke ve nestağfirüke ve nestehdîk.","y_k12":"Ve nü'minü bike ve netûbü ileyk.","y_k13":"Ve netevekkelü aleyke ve nüsnî aleyke'l-hayra küllehû.","y_k14":"Neşkürüke ve lâ nekfürük.","y_k15":"Ve nahleu ve netrükü men yefcürük.","y_k21":"Allâhümme iyyâke na'büdü ve leke nüsallî ve nescüdü.","y_k22":"Ve ileyke nes'â ve nahfidü.","y_k23":"Nercû rahmeteke ve nahşâ azâbek.","y_k24":"İnne azâbeke bi'l-küffâri mülhık."},"f":{"k_tekbir":"Tekbir al ve ellerini bağla.","k_ruku":"Rükûya eğil.","k_kavme":"Doğrul.","k_secde1":"Secdeye var.","k_celse":"Otur.","k_secde2":"İkinci secde.","k_kalk":"Ayağa kalk.","k_son_oturus":"Son oturuş.","k_selam":"Selam ver.","k_kunut":"Tekbir al. Kunut duaları.","r_2":"İkinci rekât.","r_3":"Üçüncü rekât.","r_4":"Dördüncü rekât.","n_sabah_sunnet":"Niyet et. Allah rızası için bugünkü sabah namazının sünnetini kılmaya.","n_sabah_farz":"Niyet et. Allah rızası için bugünkü sabah namazının farzını kılmaya.","n_ogle_ilk":"Niyet et. Allah rızası için bugünkü öğle namazının ilk sünnetini kılmaya.","n_ogle_farz":"Niyet et. Allah rızası için bugünkü öğle namazının farzını kılmaya.","n_ogle_son":"Niyet et. Allah rızası için bugünkü öğle namazının son sünnetini kılmaya.","n_ikindi_sunnet":"Niyet et. Allah rızası için bugünkü ikindi namazının sünnetini kılmaya.","n_ikindi_farz":"Niyet et. Allah rızası için bugünkü ikindi namazının farzını kılmaya.","n_aksam_farz":"Niyet et. Allah rızası için bugünkü akşam namazının farzını kılmaya.","n_aksam_sunnet":"Niyet et. Allah rızası için bugünkü akşam namazının sünnetini kılmaya.","n_yatsi_ilk":"Niyet et. Allah rızası için bugünkü yatsı namazının ilk sünnetini kılmaya.","n_yatsi_farz":"Niyet et. Allah rızası için bugünkü yatsı namazının farzını kılmaya.","n_yatsi_son":"Niyet et. Allah rızası için bugünkü yatsı namazının son sünnetini kılmaya.","n_vitir":"Niyet et. Allah rızası için vitir namazını kılmaya.","v_sabah":"Sabah namazı vakti girdi.","v_ogle":"Öğle namazı vakti girdi.","v_ikindi":"İkindi namazı vakti girdi.","v_aksam":"Akşam namazı vakti girdi.","v_yatsi":"Yatsı namazı vakti girdi.","v_az_kaldi":"Vaktin çıkmasına az kaldı. Henüz kılmadıysan şimdi kılabilirsin.","v_hatirlat":"Hatırlatma: bu vaktin farzını henüz kılmadın.","v_kerahat_yakin":"Birazdan kerahat vakti giriyor.","v_kerahat_dogus":"Güneş doğdu, kerahat vakti başladı. Güneş yükselene kadar namaz kılınmaz.","v_kerahat_istiva":"Güneş tepe noktasında, kerahat vakti. Öğle vakti girene kadar namaz kılınmaz.","v_kerahat_ikindi":"Güneş sararmaya başladı, kerahat vakti girdi. Bugünün ikindisini kılmadıysan hemen kıl; başka namaz kılınmaz.","v_bitis":"Allah kabul etsin.","o_subhaneke":"Sübhâneke oku.","o_euzu":"Eûzü besmele çek.","o_fatiha":"Fâtiha oku.","o_bfatiha":"Besmele çek, Fâtiha oku.","o_sadece_fatiha":"Sadece Fâtiha oku, sure yok.","o_kevser":"Kevser suresini oku.","o_ihlas":"İhlâs suresini oku.","o_felak":"Felak suresini oku.","o_nas":"Nâs suresini oku.","o_ruku_t":"Üç kere Sübhâne rabbiye'l-azîm de.","o_kavme_t":"Semiallâhü limen hamideh de, doğrulunca Rabbenâ leke'l-hamd.","o_secde_t":"Üç kere Sübhâne rabbiye'l-a'lâ de.","o_ilk":"İlk oturuş.","o_ettehiyyatu":"Ettehiyyâtü oku.","o_salli":"Allâhümme salli oku.","o_barik":"Allâhümme bârik oku.","o_rabbena":"Rabbenâ dualarını oku.","o_kunut1":"Birinci Kunut duasını oku.","o_kunut2":"İkinci Kunut duasını oku.","y_sb1":"Sübhânekellâhümme ve bihamdik.","y_sb2":"Ve tebârakesmük, ve teâlâ ceddük.","y_sb3":"Ve lâ ilâhe ğayrük.","y_eu1":"Eûzü billâhi mineş-şeytânirracîm.","y_eu2":"Bismillâhirrahmânirrahîm.","y_rt":"Sübhâne rabbiye'l-azîm.","y_kv1":"Semiallâhü limen hamideh.","y_kv2":"Rabbenâ leke'l-hamd.","y_st":"Sübhâne rabbiye'l-a'lâ.","y_et1":"Ettehiyyâtü lillâhi vessalevâtü vettayyibât.","y_et2":"Esselâmü aleyke eyyühen-nebiyyü ve rahmetullâhi ve berakâtüh.","y_et3":"Esselâmü aleynâ ve alâ ibâdillâhis-sâlihîn.","y_et4":"Eşhedü en lâ ilâhe illallâh.","y_et5":"Ve eşhedü enne Muhammeden abdühû ve rasûlüh.","y_sl":"Esselâmü aleyküm ve rahmetullâh.","y_sa1":"Allâhümme salli alâ Muhammedin ve alâ âli Muhammed.","y_sa2":"Kemâ salleyte alâ İbrâhîme ve alâ âli İbrâhîm.","y_hm":"İnneke hamîdün mecîd.","y_ba1":"Allâhümme bârik alâ Muhammedin ve alâ âli Muhammed.","y_ba2":"Kemâ bârekte alâ İbrâhîme ve alâ âli İbrâhîm.","y_rb1":"Rabbenâ âtinâ fid-dünyâ haseneten ve fil-âhirati haseneten ve kınâ azâben-nâr.","y_rb2":"Rabbenağfirlî ve li-vâlideyye ve lil-mü'minîne yevme yekûmü'l-hisâb.","y_k11":"Allâhümme innâ neste'înüke ve nestağfirüke ve nestehdîk.","y_k12":"Ve nü'minü bike ve netûbü ileyk.","y_k13":"Ve netevekkelü aleyke ve nüsnî aleyke'l-hayra küllehû.","y_k14":"Neşkürüke ve lâ nekfürük.","y_k15":"Ve nahleu ve netrükü men yefcürük.","y_k21":"Allâhümme iyyâke na'büdü ve leke nüsallî ve nescüdü.","y_k22":"Ve ileyke nes'â ve nahfidü.","y_k23":"Nercû rahmeteke ve nahşâ azâbek.","y_k24":"İnne azâbeke bi'l-küffâri mülhık."}};
 
-hesap();T.gunNo=new Date().getDate();paintAyar();rota();ciz();denetle();
+hesap();T.gunNo=new Date().getDate();PLAN=planUret(Object.assign(planAyar(),{kil:kilEt()}));paintAyar();rota();ciz();denetle();
 setInterval(denetle,20000);
 }
 </script>

@@ -6,11 +6,11 @@ Telefona uygulama gibi eklenen sesli namaz rehberi.
 
 ## Ne yapar
 
-- Şehrine göre günün namaz vakitlerini, kerahat zamanlarını ve kıbleyi gösterir (Diyanet yöntemi, telefonda hesaplanır).
+- Bulunduğun konuma ya da seçtiğin şehre göre günün namaz vakitlerini, kerahat zamanlarını ve kıbleyi gösterir (Diyanet yöntemi, telefonda hesaplanır).
 - Vakti ve farzı ya da sünneti seçip başlatınca erkek veya kadın sesiyle niyetten selama kadar kısa komutlarla yönlendirir.
 - Kademeler: **Yeni başladım** (her hareketi söyler), **Öğreniyorum** (ne okunacağını ve rekâtı söyler), **Biliyorum** (sadece rekât, oturuş ve selam), **Kişiye özel** (sesin neleri söyleyeceğini sen seçersin).
 - Bilmediğin duaları (Ettehiyyâtü, Salli, Bârik, Rabbenâ, Kunut…) ses akıcı biçimde okur, sen de birlikte okursun.
-- Vakit girince, vaktin çıkmasına 30 dakika kala ve kerahat yaklaşınca uygulama açıkken uyarır.
+- Bildirimler: vakit girince haber verir, farzı kılana kadar 15 dakikada bir hatırlatır (30 dk, saatte bir ya da kapalı da seçilebilir), vaktin çıkmasına 30 dakika kala ve kerahat başlayınca uyarır. Gece 23.00'ten sonra yatsı hatırlatması yapmaz. “Farzını kıldım” deyince o vaktin hatırlatmaları durur.
 - İlk açılıştan sonra internet olmadan da çalışır.
 
 ## Telefona ekleme
@@ -21,10 +21,12 @@ Telefona uygulama gibi eklenen sesli namaz rehberi.
 ## Dosyalar
 
 - `index.html`: uygulamanın tamamı
-- `sw.js`, `manifest.webmanifest`, `icons/`: ana ekrana ekleme ve çevrimdışı çalışma
+- `sw.js`, `manifest.webmanifest`, `icons/`: ana ekrana ekleme, çevrimdışı çalışma ve bildirimler
+- `plan.js`: bildirim planı (hangi saatte hangi bildirim); sayfa ve `sw.js` ortak kullanır
+- `sunucu/`: uygulama kapalıyken bildirim gönderen Supabase Edge Function (`namaz-bildirim`) ve tablolar (`kurulum.sql`). Telefon 14 günlük planı gönderir, `pg_cron` her dakika vakti gelenleri Web Push ile yollar. `index.html` içindeki `SUNUCU` boşsa bildirimler sadece uygulama açıkken gelir.
 - `audio/m`, `audio/f`: erkek ve kadın sesi yönlendirme ve dua kayıtları (ElevenLabs ile üretildi)
 - `vendor/adhan.umd.min.js`: vakit hesabı, [adhan-js](https://github.com/batoulapps/adhan-js) 4.4.6 (MIT lisansı `vendor/adhan.LICENSE.txt`)
 
 Kılınış Diyanet Namaz İlmihali'ne (Hanefî) göredir. Kerahat süreleri yaklaşıktır.
 
-Uygulamayı güncellerken `sw.js` içindeki `namaz-v1` sürüm adını artır; telefonlar eski önbelleği bırakır.
+Uygulamayı güncellerken `sw.js` içindeki `namaz-v2` sürüm adını artır; telefonlar eski önbelleği bırakır.
