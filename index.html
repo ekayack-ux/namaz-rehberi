@@ -281,7 +281,7 @@ h2{font-size:21px;font-weight:800;margin:26px 0 12px}
    <div class="foot">
     <p>Vakitler Diyanet yöntemine göre telefonunda hesaplanır; takvimden 1–2 dakika sapabilir. Kerahat süreleri yaklaşıktır: güneş doğduktan sonra 45 dk, öğleden önce 15 dk, akşamdan önce 45 dk.</p>
     <p>Kılınış Diyanet Namaz İlmihali'ne (Hanefî) göredir. Sesler ElevenLabs ile üretildi.</p>
-    <p>Sırada: kamera ile secde takibi ve uygulama kapalıyken bildirim.</p>
+    <p>Sırada: kamera ile secde takibi.</p>
    </div>
   </div>
  </section>
@@ -660,7 +660,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("pray"
 
 /* ---------- bildirimler ---------- */
 // Bildirim sunucusu (Supabase Edge Function). Boşsa bildirimler sadece uygulama açıkken gelir.
-const SUNUCU="";
+const SUNUCU="https://ndozgkfkovvcyjdajjet.supabase.co/functions/v1/namaz-bildirim";
 let tt=null,reg=null,abone=null,PLAN=[],sonK=Date.now();
 const pushVar=()=>!!(SUNUCU&&abone&&window.Notification&&Notification.permission==="granted");
 function uyar(baslik,govde,klip,etiket){

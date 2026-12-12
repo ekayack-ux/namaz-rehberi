@@ -23,7 +23,7 @@ Telefona uygulama gibi eklenen sesli namaz rehberi.
 - `index.html`: uygulamanın tamamı
 - `sw.js`, `manifest.webmanifest`, `icons/`: ana ekrana ekleme, çevrimdışı çalışma ve bildirimler
 - `plan.js`: bildirim planı (hangi saatte hangi bildirim); sayfa ve `sw.js` ortak kullanır
-- `sunucu/`: uygulama kapalıyken bildirim gönderen Supabase Edge Function (`namaz-bildirim`) ve tablolar (`kurulum.sql`). Telefon 14 günlük planı gönderir, `pg_cron` her dakika vakti gelenleri Web Push ile yollar. `index.html` içindeki `SUNUCU` boşsa bildirimler sadece uygulama açıkken gelir.
+- `sunucu/`: uygulama kapalıyken bildirim gönderen Supabase Edge Function (`namaz-bildirim`) ve tablolar (`kurulum.sql`). Telefon 14 günlük planı gönderir, `pg_cron` her dakika vakti gelenleri Web Push ile yollar. `index.html` içindeki `SUNUCU` bu fonksiyonun adresidir; boş bırakılırsa bildirimler sadece uygulama açıkken gelir.
 - `audio/m`, `audio/f`: erkek ve kadın sesi yönlendirme ve dua kayıtları (ElevenLabs ile üretildi)
 - `vendor/adhan.umd.min.js`: vakit hesabı, [adhan-js](https://github.com/batoulapps/adhan-js) 4.4.6 (MIT lisansı `vendor/adhan.LICENSE.txt`)
 

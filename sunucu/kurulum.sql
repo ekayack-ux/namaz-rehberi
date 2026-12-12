@@ -43,3 +43,9 @@ alter table namaz.abone enable row level security;
 alter table namaz.plan enable row level security;
 alter table namaz.kilinan enable row level security;
 alter table namaz.anahtar enable row level security;
+
+-- Her dakika vakti gelen bildirimleri gönder (pg_cron + pg_net gerekir; adres projenin fonksiyon adresidir).
+-- select cron.schedule('namaz-bildirim-gonder', '* * * * *', $$ select net.http_post(
+--   url := 'https://<proje>.supabase.co/functions/v1/namaz-bildirim',
+--   body := '{"islem":"gonder"}'::jsonb, headers := '{"Content-Type":"application/json"}'::jsonb,
+--   timeout_milliseconds := 20000) $$);
