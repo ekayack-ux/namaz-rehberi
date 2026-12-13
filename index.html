@@ -175,6 +175,20 @@ a.kb{color:inherit;text-decoration:none}
 /* namaz ekranı */
 .pray{position:fixed;inset:0;z-index:30;background:#150a0e;color:#f6eef0;display:flex;flex-direction:column;padding:calc(var(--st) + 10px) max(16px,env(safe-area-inset-right)) calc(var(--sb) + 14px) max(16px,env(safe-area-inset-left))}
 .pray[hidden]{display:none}
+.kam{position:fixed;inset:0;z-index:31;background:#0c1113;color:#f2f5f5;display:flex;flex-direction:column;gap:10px;padding:calc(var(--st) + 10px) max(16px,env(safe-area-inset-right)) calc(var(--sb) + 14px) max(16px,env(safe-area-inset-left))}
+.kam[hidden]{display:none}
+.kam .seg{background:rgba(255,255,255,.1)}
+.kam .seg button{color:#f2f5f5}
+.kam .seg button[aria-pressed=true]{background:#f2f5f5;color:#0c1113}
+.ksahne{position:relative;flex:1;min-height:0;display:flex;background:#000;border-radius:18px;overflow:hidden}
+.kvid{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#kamTuval{width:100%;height:100%;object-fit:contain}
+#kamDurus{font:800 clamp(30px,9vw,44px)/1.1 var(--hd);text-align:center;min-height:1.1em}
+#kamOlcu{font-size:13px;color:#a9b6b8;text-align:center;font-variant-numeric:tabular-nums;min-height:1.3em}
+.kam .kip{font-size:15px;color:#cfd8d9;text-align:center;margin:0}
+#kamDurum{font-size:15px;color:#ffd27a;text-align:center;margin:0}
+#kamDurum:empty{display:none}
+#kamTaban{margin:0 auto;background:rgba(255,255,255,.12);color:#fff}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ph h3{font-size:17px;font-weight:700}
 .x{background:rgba(255,255,255,.1);border:0;border-radius:14px;min-width:44px;min-height:44px;font-size:22px;color:#fff}
@@ -299,6 +313,11 @@ a.kb{color:inherit;text-decoration:none}
     <p class="hint">Rehberle kıldığında kendiliğinden işaretlenir. Rehbersiz kıldıysan ana sayfadaki “farzını kıldım” düğmesine dokun; o vaktin hatırlatmaları durur.</p>
     <button class="btn" id="testBild" hidden>Deneme bildirimi</button> <span class="hint" id="testDurum"></span>
    </div>
+   <h3 class="gh">Kamera ile takip (deneme)</h3>
+   <div class="card grp">
+    <p class="hint" style="margin-top:0">Telefon duruşunu görür mü, burada dene. Görüntü kaydedilmez, telefondan çıkmaz. İlk açılışta yaklaşık 10 MB indirir.</p>
+    <button class="btn p" id="kamDene">Kamerayı dene</button>
+   </div>
    <h3 class="gh">Ana ekrana ekle</h3>
    <div class="card grp">
     <p class="hint" id="kurBilgi" style="margin-top:0">Uygulama gibi açılır, internet olmadan da çalışır.</p>
@@ -311,7 +330,7 @@ a.kb{color:inherit;text-decoration:none}
    <div class="foot">
     <p>Vakitler Diyanet yöntemine göre telefonunda hesaplanır; takvimden 1–2 dakika sapabilir. Kerahat süreleri yaklaşıktır: güneş doğduktan sonra 45 dk, öğleden önce 15 dk, akşamdan önce 45 dk.</p>
     <p>Kılınış Diyanet Namaz İlmihali'ne (Hanefî) göredir. Sesler ElevenLabs ile üretildi.</p>
-    <p>Sırada: kamera ile secde takibi.</p>
+    <p>Kamera ile takip deneme aşamasında.</p>
    </div>
   </div>
  </section>
@@ -353,7 +372,19 @@ a.kb{color:inherit;text-decoration:none}
  </div>
 </div>
 
+<div class="kam" id="kam" hidden role="dialog" aria-label="Kamera denemesi">
+ <div class="ph"><h3>Kamera denemesi</h3><button class="x" id="kamKapat" aria-label="Kamerayı kapat">×</button></div>
+ <div class="seg" data-k="kamYer" id="kamYer"><button data-v="yan">Yanımda</button><button data-v="on">Önümde, yerde</button></div>
+ <div class="ksahne"><video id="kamVid" class="kvid" playsinline muted aria-hidden="true"></video><canvas id="kamTuval" aria-label="Kamera görüntüsü ve iskelet"></canvas></div>
+ <div id="kamDurus" aria-live="polite"></div>
+ <div id="kamOlcu"></div>
+ <p id="kamDurum" role="status"></p>
+ <p class="kip" id="kamIpucu"></p>
+ <button class="btn" id="kamTaban" hidden>Yeniden ölç</button>
+</div>
+
 <script src="vendor/adhan.umd.min.js"></script>
+<script src="durus.js"></script>
 <script src="plan.js"></script>
 <script src="vendor/magvar.min.js"></script>
 <script>
@@ -445,7 +476,7 @@ function kur(n){
 }
 
 /* ---------- ayarlar ---------- */
-const A=Object.assign({sehir:"İstanbul",ses:"m",kademe:"k",dua:"1",tempo:"1",hat:"15",bVakit:"1",bAz:"1",bKer:"1",sessiz:"1",oku:[],ozel:PRE.k.slice()},store.get("nr-ayar",{}));
+const A=Object.assign({sehir:"İstanbul",ses:"m",kademe:"k",dua:"1",tempo:"1",hat:"15",kamYer:"yan",bVakit:"1",bAz:"1",bKer:"1",sessiz:"1",oku:[],ozel:PRE.k.slice()},store.get("nr-ayar",{}));
 if(!A.b2){A.hat="15";A.b2=1}
 if(!Array.isArray(A.ozel))A.ozel=PRE.k.slice();
 const saveA=()=>{store.set("nr-ayar",A);planYenile()};
@@ -690,6 +721,50 @@ $("dur").addEventListener("click",()=>{
 });
 document.addEventListener("keydown",e=>{if($("pray").hidden)return;if(e.key==="Escape")kapat();if(e.key==="ArrowRight")git(1);if(e.key==="ArrowLeft")git(-1);if(e.key===" "){e.preventDefault();$("dur").click()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("pray").hidden&&!R.bitti){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>R.kilit=l).catch(()=>{})}catch(e){}}});
+
+/* ---------- kamera denemesi ---------- */
+// Kamera ve model kamera.js ile yalnızca bu ekran açılınca yüklenir. Görüntü telefondan çıkmaz.
+const KAM={h:null,kilit:null,tok:0};
+const KMSJ={izin:"Kamera izni verilmedi. Telefon ayarlarından bu uygulamaya kamera izni ver.","kamera-yok":"Kamera açılamadı. Claude önizlemesinde kamera kapalıdır; telefonda GitHub adresinden aç.",model:"Model indirilemedi. İlk açılışta internet gerekli (yaklaşık 10 MB).",bozuk:"Bu telefonda vücut modeli çalışmadı. Bu ekranın görüntüsünü gönderirsen bakarım."};
+const KIP={yan:"Telefonu yanına, 1,5–2 m öteye, yatay koy. Başından ayağına kadar görünmelisin.",on:"Telefonu seccadenin önüne, ekranı sana dönük ve hafif yukarı bakacak şekilde yasla. Önce ayakta dur, ölçüyorum.",sayac:n=>`Telefonu bırak, ayakta dur: ${n}`,olcuruldu:"Ölçtüm. Şimdi rükûya, secdeye in; yazının değiştiğine bak."};
+function betikYukle(src){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(Object.assign(new Error(src),{kod:"model"}))};document.head.append(e)})}
+async function kamAc(){
+ if(KAM.h){KAM.h.dur();KAM.h=null}
+ const tok=++KAM.tok;
+ $("kam").hidden=false;document.body.style.overflow="hidden";
+ $("kamDurus").textContent="";$("kamOlcu").textContent="";$("kamTaban").hidden=true;$("kamIpucu").textContent=KIP[A.kamYer];
+ $("kamDurum").textContent="Model hazırlanıyor… (ilk sefer yaklaşık 10 MB)";
+ try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{if(tok===KAM.tok)KAM.kilit=l;else l.release()}).catch(()=>{})}catch(e){}
+ try{
+  if(!window.KAMERA)await betikYukle("kamera.js");
+  const h=await KAMERA.baslat({video:$("kamVid"),tuval:$("kamTuval"),yerlesim:A.kamYer,bildir:kamBildir,iptal:()=>tok!==KAM.tok});
+  if(!h)return;
+  if(tok!==KAM.tok){h.dur();return}
+  KAM.h=h;h.yerlesim(A.kamYer);$("kamDurum").textContent="";
+ }catch(e){if(tok===KAM.tok)$("kamDurum").textContent=KMSJ[e.kod]||KMSJ["kamera-yok"]}
+}
+function kamBildir(r){
+ if(r.bozuk){$("kamDurum").textContent=KMSJ.bozuk;return}
+ if($("kamDurum").textContent===KMSJ.bozuk)$("kamDurum").textContent="";
+ const on=r.yer==="on",o=r.o,f=(x,n=2)=>x==null?"–":x.toFixed(n);
+ $("kamDurus").textContent=r.ad;
+ const ol=!o?"":on?`Baş ${f(o.bas)} · Ölçek ${f(o.olcek)} · Işık ${f(o.isik)}`:`Gövde ${Math.round(o.govde)}° · Uyluk ${Math.round(o.uyluk)}° · Baş ${f(o.bas,1)}`;
+ $("kamOlcu").textContent=(ol?ol+" · ":"")+r.kip+" · "+r.fps+"/sn";
+ $("kamTaban").hidden=!(on&&r.taban);
+ $("kamIpucu").textContent=!on?KIP.yan:r.taban?KIP.olcuruldu:r.sayac?KIP.sayac(r.sayac):KIP.on;
+}
+function kamKapat(){
+ KAM.tok++;if(KAM.h){KAM.h.dur();KAM.h=null}
+ $("kam").hidden=true;document.body.style.overflow="";
+ try{KAM.kilit&&KAM.kilit.release()}catch(e){}KAM.kilit=null;
+}
+$("kamDene").addEventListener("click",kamAc);
+$("kamKapat").addEventListener("click",()=>{kamKapat();$("kamDene").focus()});
+$("kamYer").addEventListener("click",e=>{if(!e.target.closest("button"))return;if(KAM.h)KAM.h.yerlesim(A.kamYer);$("kamTaban").hidden=true;$("kamIpucu").textContent=KIP[A.kamYer]});
+$("kamTaban").addEventListener("click",()=>{if(KAM.h)KAM.h.tabanSifirla();$("kamTaban").hidden=true;$("kamIpucu").textContent=KIP.on});
+// Uygulama arka plana geçince kamera kapanır; dönünce düğmeyle yeniden açılır
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!$("kam").hidden)kamKapat()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("kam").hidden)kamKapat()});
 
 /* ---------- bildirimler ---------- */
 // Bildirim sunucusu (Supabase Edge Function). Boşsa bildirimler sadece uygulama açıkken gelir.

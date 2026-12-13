@@ -1,7 +1,8 @@
 // Namaz rehberi: çevrimdışı çalışma ve bildirimler. Sürüm değişince eski önbellek silinir.
-const C = "namaz-v3";
+const C = "namaz-v4";
 const VERI = "namaz-veri"; // sayfanın bildirim ayarları ve "kıldım" işaretleri; sürümle silinmez
-const SHELL = ["./", "index.html", "plan.js", "vendor/adhan.umd.min.js", "vendor/magvar.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const MODEL = "namaz-model"; // kamera modeli (~20 MB); yalnızca kamera açılınca iner, sürümle silinmez
+const SHELL = ["./", "index.html", "plan.js", "durus.js", "vendor/adhan.umd.min.js", "vendor/magvar.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 importScripts("vendor/adhan.umd.min.js", "plan.js");
 
 self.addEventListener("install", e => {
@@ -11,7 +12,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== C && k !== VERI).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== C && k !== VERI && k !== MODEL).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -35,7 +36,7 @@ self.addEventListener("fetch", e => {
     caches.match(r).then(m => m || fetch(r).then(res => {
       if (res.ok || res.type === "opaque") {
         const cp = res.clone();
-        caches.open(C).then(c => c.put(r, cp));
+        caches.open(r.url.includes("/vendor/mediapipe/") ? MODEL : C).then(c => c.put(r, cp));
       }
       return res;
     }))
