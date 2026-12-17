@@ -10,6 +10,7 @@ Telefona uygulama gibi eklenen sesli namaz rehberi.
 - Vakti ve farzı ya da sünneti seçip başlatınca erkek veya kadın sesiyle niyetten selama kadar kısa komutlarla yönlendirir.
 - Kademeler: **Yeni başladım** (her hareketi söyler), **Öğreniyorum** (ne okunacağını ve rekâtı söyler), **Biliyorum** (sadece rekât, oturuş ve selam), **Kişiye özel** (sesin neleri söyleyeceğini sen seçersin).
 - Bilmediğin duaları (Ettehiyyâtü, Salli, Bârik, Rabbenâ, Kunut…) ses akıcı biçimde okur, sen de birlikte okursun.
+- Hız ayarı: ses Normal, Hızlı (1,2×) ya da Çok hızlı (1,4×) okur; sen okurken bekleme süresi %50–%150 arasında ayarlanır.
 - Bildirimler: vakit girince haber verir, farzı kılana kadar 15 dakikada bir hatırlatır (30 dk, saatte bir ya da kapalı da seçilebilir), vaktin çıkmasına 30 dakika kala ve kerahat başlayınca uyarır. Gece 23.00'ten sonra yatsı hatırlatması yapmaz. “Farzını kıldım” deyince o vaktin hatırlatmaları durur.
 - Kıble pusulası: telefonun pusulasıyla kıbleyi gösterir, kıbleye dönünce haber verir. Telefon pusulası manyetik kuzeyi verdiği için aradaki fark (Türkiye'de yaklaşık 6°) düzeltilir.
 - Kamera ile takip (deneme): Ayarlar'daki “Kamerayı dene” ekranı, telefon yanında ya da önünde yerde dururken duruşunu (ayakta, rükû, secde, oturuş) görüp görmediğini gösterir. Görüntü kaydedilmez, telefondan çıkmaz; vücut modeli telefonda çalışır. Henüz rehbere bağlı değil.
@@ -27,6 +28,7 @@ Telefona uygulama gibi eklenen sesli namaz rehberi.
 - `plan.js`: bildirim planı (hangi saatte hangi bildirim); sayfa ve `sw.js` ortak kullanır
 - `sunucu/`: uygulama kapalıyken bildirim gönderen Supabase Edge Function (`namaz-bildirim`) ve tablolar (`kurulum.sql`). Telefon 14 günlük planı gönderir, `pg_cron` her dakika vakti gelenleri Web Push ile yollar. `index.html` içindeki `SUNUCU` bu fonksiyonun adresidir; boş bırakılırsa bildirimler sadece uygulama açıkken gelir.
 - `audio/m`, `audio/f`: erkek ve kadın sesi yönlendirme ve dua kayıtları (ElevenLabs ile üretildi)
+- `audio/m-12`, `audio/m-14`, `audio/f-12`, `audio/f-14`: aynı kayıtların 1,2× ve 1,4× hızlı kopyaları; `tools/hizli.sh` ffmpeg ile üretir (perde korunur)
 - `vendor/adhan.umd.min.js`: vakit hesabı, [adhan-js](https://github.com/batoulapps/adhan-js) 4.4.6 (MIT lisansı `vendor/adhan.LICENSE.txt`)
 - `durus.js`: kameradan gelen iskeletten duruş çıkaran kurallar
 - `kamera.js`: kamera denemesi (ön kamera, model, iskelet çizimi); yalnızca ekran açılınca yüklenir
