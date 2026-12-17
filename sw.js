@@ -1,5 +1,5 @@
 // Namaz rehberi: çevrimdışı çalışma ve bildirimler. Sürüm değişince eski önbellek silinir.
-const C = "namaz-v4";
+const C = "namaz-v5";
 const VERI = "namaz-veri"; // sayfanın bildirim ayarları ve "kıldım" işaretleri; sürümle silinmez
 const MODEL = "namaz-model"; // kamera modeli (~20 MB); yalnızca kamera açılınca iner, sürümle silinmez
 const SHELL = ["./", "index.html", "plan.js", "durus.js", "vendor/adhan.umd.min.js", "vendor/magvar.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
